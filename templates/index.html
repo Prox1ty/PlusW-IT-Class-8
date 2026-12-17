@@ -8,12 +8,12 @@
     :root {
       color-scheme: light dark;
       --bg: #eef2f1; --card: #ffffff; --text: #15211f; --muted: #566663;
-      --line: #d7dfdd; --ok: #0b7a55; --bad: #b3261e;
+      --line: #d7dfdd; --accent: #1f4fd8; --ok: #0b7a55; --bad: #b3261e;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #101716; --card: #192321; --text: #e8efed; --muted: #9baca8;
-        --line: #2c3a37; --ok: #4fd1a0; --bad: #ff8a80;
+        --line: #2c3a37; --accent: #8fb0ff; --ok: #4fd1a0; --bad: #ff8a80;
       }
     }
     * { box-sizing: border-box; }
@@ -30,7 +30,7 @@
     section + section { border-top: 1px solid var(--line); }
     h1, h2 { margin: 0; font-size: 1rem; font-weight: 600; }
     .count {
-      margin: 4px 0; font-size: clamp(3.5rem, 18vw, 5.5rem); font-weight: 700;
+      margin: 4px 0; color: var(--accent); font-size: clamp(3.5rem, 18vw, 5.5rem); font-weight: 700;
       line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
     p { margin: 0; color: var(--muted); }
@@ -45,6 +45,7 @@
     .state { font-weight: 600; color: var(--bad); }
     .state::before { content: "\25CF"; margin-right: 6px; }
     .state.ok { color: var(--ok); }
+    .foot { padding: 14px 28px; font-size: 0.875rem; }
     small { color: var(--muted); }
   </style>
 </head>
@@ -67,6 +68,10 @@
         <div><dt>Database response</dt><dd id="latency">{{ health.latency_ms ~ " ms" if health.healthy else "—" }}</dd></div>
       </dl>
       <small id="checked">Checks again every 10 seconds</small>
+    </section>
+
+    <section class="foot">
+      <p>Built and deployed by Jenkins on every push.</p>
     </section>
   </main>
 
