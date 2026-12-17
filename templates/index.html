@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visit counter</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #eef2f1; --card: #ffffff; --text: #15211f; --muted: #566663;
+      --line: #d7dfdd; --ok: #0b7a55; --bad: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101716; --card: #192321; --text: #e8efed; --muted: #9baca8;
+        --line: #2c3a37; --ok: #4fd1a0; --bad: #ff8a80;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px 16px; background: var(--bg); color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main {
+      width: 100%; max-width: 440px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    }
+    section { padding: 28px; }
+    section + section { border-top: 1px solid var(--line); }
+    h1, h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .count {
+      margin: 4px 0; font-size: clamp(3.5rem, 18vw, 5.5rem); font-weight: 700;
+      line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+    }
+    p { margin: 0; color: var(--muted); }
+    .head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    dl { margin: 0 0 12px; }
+    dl div {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 8px 0; border-bottom: 1px solid var(--line);
+    }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .state { font-weight: 600; color: var(--bad); }
+    .state::before { content: "\25CF"; margin-right: 6px; }
+    .state.ok { color: var(--ok); }
+    small { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Page visits</h1>
+      <div class="count">{{ count if count is not none else "—" }}</div>
+      <p>{{ "Stored in PostgreSQL. Refresh to add one." if count is not none else "The count is unavailable while the database is down." }}</p>
+    </section>
+
+    <section aria-labelledby="health-title">
+      <div class="head">
+        <h2 id="health-title">Health check</h2>
+        <span id="overall" role="status" class="state {{ 'ok' if health.healthy }}">{{ "Healthy" if health.healthy else "Unhealthy" }}</span>
+      </div>
+      <dl>
+        <div><dt>Web app</dt><dd id="web" class="state ok">Up</dd></div>
+        <div><dt>Database</dt><dd id="database" class="state {{ 'ok' if health.healthy }}">{{ "Up" if health.healthy else "Down" }}</dd></div>
+        <div><dt>Database response</dt><dd id="latency">{{ health.latency_ms ~ " ms" if health.healthy else "—" }}</dd></div>
+      </dl>
+      <small id="checked">Checks again every 10 seconds</small>
+    </section>
+  </main>
+
+  <script>
+    function setState(id, ok, text) {
+      const el = document.getElementById(id);
+      el.classList.toggle("ok", ok);
+      if (el.textContent !== text) el.textContent = text;
+    }
+
+    // /health does not record a visit, so polling leaves the count alone
+    async function refresh() {
+      try {
+        const res = await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        const h = await res.json();
+        setState("overall", h.healthy, h.healthy ? "Healthy" : "Unhealthy");
+        setState("web", true, "Up");
+        setState("database", h.database === "up", h.database === "up" ? "Up" : "Down");
+        document.getElementById("latency").textContent = h.healthy ? h.latency_ms + " ms" : "—";
+      } catch {
+        setState("overall", false, "Unhealthy");
+        setState("web", false, "Unreachable");
+        setState("database", false, "Unknown");
+        document.getElementById("latency").textContent = "—";
+      }
+      document.getElementById("checked").textContent =
+        "Last checked " + new Date().toLocaleTimeString() + ", every 10 seconds";
+    }
+    setInterval(refresh, 10000);
+  </script>
+</body>
+</html>
