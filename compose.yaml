@@ -1,9 +1,10 @@
+name: flask-compose
+
 services:
   web:
     build: .
     ports:
-      - "5432:5432"
-
+      - "5000:5000"
     environment:
       DB_HOST: db
       DB_NAME: appdb

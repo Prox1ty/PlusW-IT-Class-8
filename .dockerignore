@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dockerignore
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.tar.gz
+Dockerfile
+Jenkinsfile
+compose.yaml
+README.md

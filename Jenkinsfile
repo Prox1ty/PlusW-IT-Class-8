@@ -1,11 +1,9 @@
 pipeline {
     agent any
 
-    environment {
-        DB_HOST     = 'localhost'
-        DB_NAME     = 'appdb'
-        DB_USER     = 'appuser'
-        DB_PASSWORD = 'secret123'
+    options {
+        // Two builds must not deploy the same containers at once
+        disableConcurrentBuilds()
     }
 
     stages {
@@ -15,32 +13,30 @@ pipeline {
             }
         }
 
-        stage('Install dependencies') {
+        stage('Build image') {
             steps {
-                sh '''
-                    python3 -m venv venv
-                    venv/bin/pip install -r requirements.txt
-                '''
+                sh 'docker compose build'
             }
         }
 
-        stage('Run app') {
+        stage('Deploy') {
             steps {
-                sh '''
-                    # Stop the app from the previous build, if it is running
-                    pkill -f "venv/bin/python app.py" || true
-                    sleep 2
-
-                    # dontKillMe keeps the app running after the build ends
-                    JENKINS_NODE_COOKIE=dontKillMe nohup venv/bin/python app.py > app.log 2>&1 &
-                '''
+                // Recreates only what changed; the pgdata volume is kept
+                sh 'docker compose up -d'
             }
         }
 
         stage('Check app') {
             steps {
-                sh 'sleep 5 && curl -f http://localhost:5000'
+                sh 'curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://localhost:5000'
             }
+        }
+    }
+
+    post {
+        failure {
+            sh 'docker compose ps -a || true'
+            sh 'docker compose logs --tail=50 || true'
         }
     }
 }
