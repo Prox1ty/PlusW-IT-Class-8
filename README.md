@@ -1,5 +1,7 @@
 # Flask CI Pipeline with Jenkins
 
+LinkedIn Post: https://lnkd.in/p/dgPSYxtw
+
 The Class 8 final project of the Plus W IT training course: a small Flask app that Jenkins installs and tests automatically on every push to GitHub.
 
 ## How it works
